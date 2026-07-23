@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gold Oracle</title>
+<style>
+:root{
+  --bg:#020817;--surf:#0a0f1a;--card:#0f1923;
+  --bdr:#1e293b;--bdr2:#0f172a;
+  --gold:#f0c040;--bull:#26a69a;--bear:#ef5350;
+  --green:#34d399;--red:#f87171;--blue:#22d3ee;
+  --yellow:#fbbf24;--orange:#fb923c;
+  --text:#e2e8f0;--sub:#64748b;--dim:#334155;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;font-size:13px;}
+.topbar{background:var(--surf);border-bottom:1px solid var(--bdr);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.brand{display:flex;align-items:center;gap:10px;}
+.bi{width:32px;height:32px;background:#f0c04022;border:1px solid #f0c04055;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.bt{font-size:14px;font-weight:800;color:var(--gold);}
+.bs{font-size:9px;color:var(--sub);}
+.tabs{background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{padding:10px 14px;font-size:11px;font-weight:500;color:var(--sub);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:700;}
+.screen{display:none;padding:14px 12px;}
+.screen.active{display:block;}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:8px;padding:12px 14px;margin-bottom:10px;}
+.lbl{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);font-weight:700;margin-bottom:8px;}
+.lg{color:var(--gold);} .lgr{color:var(--green);}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--bdr2);font-size:12px;}
+.sr:last-child{border-bottom:none;}
+.sk{color:var(--sub);}
+.sv{font-weight:600;font-family:monospace;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.met{background:var(--surf);border-radius:6px;padding:10px;text-align:center;}
+.ml{font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;}
+.mv{font-size:18px;font-weight:800;font-family:monospace;line-height:1;}
+.ms{font-size:9px;color:var(--dim);margin-top:3px;}
+.pb-row{margin-bottom:10px;}
+.pb-hd{display:flex;justify-content:space-between;margin-bottom:3px;font-size:11px;}
+.pb-bg{height:5px;background:var(--bdr);border-radius:3px;overflow:hidden;}
+.pb-fill{height:100%;border-radius:3px;}
+.divider{border-top:1px solid var(--bdr);margin:10px 0;}
+.live{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:5px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.footer{background:var(--surf);border-top:1px solid var(--bdr);padding:10px 16px;font-size:9px;color:var(--dim);text-align:center;margin-top:20px;}
+.spin{display:inline-block;width:20px;height:20px;border:2px solid var(--bdr);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading{text-align:center;padding:40px 20px;color:var(--sub);}
+.err{background:#f8717111;border:1px solid #f8717133;border-radius:8px;padding:12px;font-size:11px;color:var(--red);margin-bottom:10px;}
+.ob{font-size:9px;font-weight:700;padding:1px 6px;border-radius:10px;}
+.ow{background:#34d39922;color:var(--green);}
+.ol{background:#f8717122;color:var(--red);}
+.hr-row{padding:9px 0;border-bottom:1px solid var(--bdr2);}
+.hr-row:last-child{border-bottom:none;}
+.score-track{display:flex;align-items:flex-end;gap:3px;height:60px;margin:8px 0;}
+.sb{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;}
+.mfe-t{width:100%;border-collapse:collapse;font-size:11px;}
+.mfe-t th,.mfe-t td{padding:6px 8px;text-align:right;}
+.mfe-t th{color:var(--sub);font-size:9px;font-weight:600;border-bottom:1px solid var(--bdr);}
+.mfe-t td{border-bottom:1px solid var(--bdr2);font-family:monospace;}
+.mfe-t td:first-child,.mfe-t th:first-child{text-align:left;color:var(--blue);font-weight:700;}
+.vbadge{display:inline-block;border-radius:20px;padding:4px 16px;font-size:10px;font-weight:800;letter-spacing:.12em;margin-top:8px;border:1px solid;}
+.rb-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.rb{width:100%;border-radius:3px 3px 0 0;border:1px solid;}
+</style>
+</head>
+<body>
+
+<script>
+// ── YOUR SUPABASE DETAILS ─────────────────────────────────────────────
+const SUPABASE_URL = 'https://byekwpuwwoihemlarlue.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5ZWt3cHV3d29paGVtbGFybHVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1MjMwMjMsImV4cCI6MjEwMDA5OTAyM30.nUWF_WXE5_CX8Ez6E97g2yXbHlYnPwh7oezEUR9eXgU';
+// ─────────────────────────────────────────────────────────────────────
+</script>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="bi">🔮</div>
+    <div>
+      <div class="bt">GOLD ORACLE</div>
+      <div class="bs">XAUUSD · Opening Range Intelligence</div>
+    </div>
+  </div>
+  <div style="text-align:right">
+    <div style="font-size:9px;color:var(--sub);letter-spacing:.1em;text-transform:uppercase">Quality Score</div>
+    <div id="top-score" style="font-size:22px;font-weight:900;font-family:monospace;color:var(--sub)">—</div>
+    <div id="top-verdict" style="font-size:8px;font-weight:800;color:var(--sub)">Loading...</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('today',this)">◈ Today</button>
+  <button class="tab" onclick="showTab('score',this)">◎ Score</button>
+  <button class="tab" onclick="showTab('prob',this)">∿ Probability</button>
+  <button class="tab" onclick="showTab('hist',this)">📋 History</button>
+</div>
+
+<!-- TODAY -->
+<div class="screen active" id="screen-today">
+  <div id="today-load" class="loading"><div class="spin"></div><div>Loading today...</div></div>
+  <div id="today-body" style="display:none">
+    <div class="card" style="border-color:#f0c04044">
+      <div class="lbl lg">Opening Range</div>
+      <div style="text-align:center;padding:8px 0">
+        <div style="font-size:11px;color:var(--green);font-family:monospace;font-weight:700;margin-bottom:4px">HIGH &nbsp;<span id="or-high">—</span></div>
+        <div style="border-top:1px dashed var(--gold);border-bottom:1px dashed var(--gold);padding:5px 0;margin:4px 0;color:var(--gold);font-size:12px;font-weight:700">RANGE &nbsp;<span id="or-range">—</span> pts &nbsp;·&nbsp; <span id="or-rq">—</span></div>
+        <div style="font-size:11px;color:var(--red);font-family:monospace;font-weight:700;margin-top:4px">LOW &nbsp;<span id="or-low">—</span></div>
+      </div>
+    </div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="met"><div class="ml">Direction</div><div class="mv" id="t-dir">—</div></div>
+      <div class="met"><div class="ml">Conviction</div><div class="mv" id="t-conv" style="font-size:13px">—</div></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Win / Loss Probability</div>
+      <div class="g2">
+        <div style="text-align:center;padding:10px;background:var(--surf);border-radius:6px">
+          <div style="font-size:9px;color:var(--dim);margin-bottom:3px">WIN</div>
+          <div style="font-size:28px;font-weight:900;font-family:monospace;color:var(--green)" id="t-win">—</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--surf);border-radius:6px">
+          <div style="font-size:9px;color:var(--dim);margin-bottom:3px">LOSS</div>
+          <div style="font-size:28px;font-weight:900;font-family:monospace;color:var(--red)" id="t-loss">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="border-color:#34d39944">
+      <div class="lbl lgr">Trade Plan</div>
+      <div class="sr"><span class="sk">Entry</span><span class="sv" id="tp-entry">—</span></div>
+      <div class="sr"><span class="sk">Stop Loss</span><span class="sv" style="color:var(--red)" id="tp-stop">—</span></div>
+      <div class="sr"><span class="sk">Risk</span><span class="sv" style="color:var(--red)" id="tp-risk">—</span></div>
+      <div class="divider"></div>
+      <div class="sr"><span class="sk">TP1 +10 pts</span><span class="sv" style="color:var(--green)" id="tp-tp1">—</span></div>
+      <div class="sr"><span class="sk">TP2 +20 pts</span><span class="sv" style="color:var(--green)" id="tp-tp2">—</span></div>
+      <div class="sr"><span class="sk">TP3 +30 pts</span><span class="sv" style="color:var(--green)" id="tp-tp3">—</span></div>
+      <div class="divider"></div>
+      <div style="font-size:10px;color:var(--sub);line-height:1.7" id="tp-inv">—</div>
+    </div>
+    <div class="card">
+      <div class="lbl">Session Details</div>
+      <div class="sr"><span class="sk">Date</span><span class="sv" id="t-date">—</span></div>
+      <div class="sr"><span class="sk">Day</span><span class="sv" id="t-dow">—</span></div>
+      <div class="sr"><span class="sk">OR Range</span><span class="sv" id="t-rng">—</span></div>
+      <div class="sr"><span class="sk">Breakout</span><span class="sv" id="t-bo">—</span></div>
+      <div class="sr"><span class="sk">Retest</span><span class="sv" id="t-rt">—</span></div>
+      <div class="sr"><span class="sk">Matches</span><span class="sv" style="color:var(--blue)" id="t-nm">—</span></div>
+      <div class="sr"><span class="sk">Confidence</span><span class="sv" id="t-conf">—</span></div>
+      <div class="sr"><span class="sk">Top Analogue</span><span class="sv" style="color:var(--gold)" id="t-top">—</span></div>
+    </div>
+  </div>
+  <div id="today-empty" style="display:none" class="loading">
+    No briefing yet today.<br/>
+    <span style="font-size:11px;color:var(--dim)">Fires at 05:30 ICT automatically.</span>
+  </div>
+</div>
+
+<!-- SCORE -->
+<div class="screen" id="screen-score">
+  <div class="card">
+    <div class="lbl lgr">Today's Quality Score</div>
+    <div style="text-align:center;padding:12px 0">
+      <div>
+        <span style="font-size:56px;font-weight:900;font-family:monospace" id="score-big">—</span>
+        <span style="font-size:20px;color:var(--sub);font-weight:400">/100</span>
+      </div>
+      <div class="vbadge" id="score-badge" style="color:var(--sub);border-color:var(--bdr)">Loading...</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl lg">Scoring Rules</div>
+    <div class="sr"><span style="color:#64748b;font-size:11px">Base</span><span style="font-family:monospace;font-weight:700;color:var(--sub)">+50</span></div>
+    <div class="sr"><span style="color:#22d3ee;font-size:11px">Breakout 30-60 min</span><span style="font-family:monospace;font-weight:700;color:var(--green)">+15</span></div>
+    <div class="sr"><span style="color:#34d399;font-size:11px">No retest</span><span style="font-family:monospace;font-weight:700;color:var(--green)">+25</span></div>
+    <div class="sr"><span style="color:#a78bfa;font-size:11px">Wednesday</span><span style="font-family:monospace;font-weight:700;color:var(--green)">+10</span></div>
+    <div class="sr"><span style="color:#fb923c;font-size:11px">Wide range Q4</span><span style="font-family:monospace;font-weight:700;color:var(--green)">+10</span></div>
+    <div class="sr"><span style="color:#f87171;font-size:11px">Fast retest under 30 min</span><span style="font-family:monospace;font-weight:700;color:var(--red)">-30</span></div>
+    <div class="sr"><span style="color:#fbbf24;font-size:11px">Monday</span><span style="font-family:monospace;font-weight:700;color:var(--red)">-10</span></div>
+  </div>
+  <div class="card">
+    <div class="lbl lg">Win Rate by Score Bucket</div>
+    <div class="score-track" id="score-track"></div>
+    <div style="font-size:8px;color:var(--gold);text-align:center;margin-top:4px">your current bucket</div>
+  </div>
+  <div class="card">
+    <div class="lbl" id="bs-lbl">Score Bucket Stats</div>
+    <div class="sr"><span class="sk">Setups in bucket</span><span class="sv" id="bs-n">—</span></div>
+    <div class="sr"><span class="sk">Win rate</span><span class="sv" style="color:var(--green)" id="bs-wr">—</span></div>
+    <div class="sr"><span class="sk">Avg MFE</span><span class="sv" style="color:var(--green)" id="bs-mfe">—</span></div>
+    <div class="sr"><span class="sk">Avg MAE</span><span class="sv" style="color:var(--red)" id="bs-mae">—</span></div>
+    <div class="sr"><span class="sk">Expectancy</span><span class="sv" id="bs-exp">—</span></div>
+  </div>
+</div>
+
+<!-- PROBABILITY -->
+<div class="screen" id="screen-prob">
+  <div class="card">
+    <div class="lbl lg">Target Hit Probability</div>
+    <p style="font-size:10px;color:var(--dim);margin-bottom:10px">P(reach +N pts before hitting -N pts from breakout)</p>
+    <div id="prob-bars"></div>
+    <div class="divider"></div>
+    <div class="sr"><span class="sk">Fakeout Probability</span><span class="sv" style="color:var(--red)">14%</span></div>
+  </div>
+  <div class="card">
+    <div class="lbl lg">MFE Percentile Table</div>
+    <table class="mfe-t">
+      <thead><tr><th>Horizon</th><th>P25</th><th>P50</th><th>P75</th><th>P90</th></tr></thead>
+      <tbody id="mfe-body"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="lbl lg">Expected Move</div>
+    <div class="g2">
+      <div class="met"><div class="ml">Median MFE</div><div class="mv" style="color:var(--green)" id="e-mfe50">—</div><div class="ms">pts</div></div>
+      <div class="met"><div class="ml">P90 MFE</div><div class="mv" style="color:var(--green)" id="e-mfe90">—</div><div class="ms">pts</div></div>
+      <div class="met"><div class="ml">Median MAE</div><div class="mv" style="color:var(--red)" id="e-mae50">—</div><div class="ms">pts</div></div>
+      <div class="met"><div class="ml">Profit Factor</div><div class="mv" style="color:var(--blue)" id="e-pf">—</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl lg">Why Retest Matters</div>
+    <div style="display:flex;gap:4px;align-items:flex-end;height:80px;margin:8px 0">
+      <div class="rb-wrap"><div style="font-size:9px;color:var(--green);font-weight:700">100%</div><div class="rb" style="height:72px;background:#34d39988;border-color:var(--green)"></div><div style="font-size:8px;color:var(--sub);text-align:center">No RT<br/>(75)</div></div>
+      <div class="rb-wrap"><div style="font-size:9px;color:var(--yellow);font-weight:700">67%</div><div class="rb" style="height:48px;background:#fbbf2488;border-color:var(--yellow)"></div><div style="font-size:8px;color:var(--sub);text-align:center">&gt;60m<br/>(61)</div></div>
+      <div class="rb-wrap"><div style="font-size:9px;color:var(--orange);font-weight:700">44%</div><div class="rb" style="height:31px;background:#fb923c88;border-color:var(--orange)"></div><div style="font-size:8px;color:var(--sub);text-align:center">30-60m<br/>(69)</div></div>
+      <div class="rb-wrap"><div style="font-size:9px;color:var(--red);font-weight:700">47%</div><div class="rb" style="height:34px;background:#f8717188;border-color:var(--red)"></div><div style="font-size:8px;color:var(--sub);text-align:center">&lt;30m<br/>(54)</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="screen" id="screen-hist">
+  <div id="hist-load" class="loading"><div class="spin"></div><div>Loading history...</div></div>
+  <div id="hist-body" style="display:none">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:10px 14px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center">
+        <div class="lbl lg" style="margin:0">Session History</div>
+        <div style="font-size:10px;color:var(--sub)" id="hist-count">—</div>
+      </div>
+      <div id="hist-list" style="padding:0 14px"></div>
+    </div>
+  </div>
+  <div id="hist-empty" style="display:none" class="loading">No history yet.</div>
+</div>
+
+<div class="footer"><span class="live"></span>Live · XAUUSD M30 · Gold Oracle · 259 historical setups 2025</div>
+
+<script>
+const BUCKETS=[
+  {lo:0,hi:9,wr:42.1,n:19,mfe:4.39,mae:6.38,exp:-1.85},
+  {lo:10,hi:19,wr:63.8,n:58,mfe:7.25,mae:5.97,exp:2.47},
+  {lo:20,hi:29,wr:65.0,n:40,mfe:16.40,mae:12.07,exp:6.43},
+  {lo:30,hi:39,wr:68.2,n:22,mfe:9.68,mae:6.15,exp:4.64},
+  {lo:40,hi:49,wr:79.2,n:24,mfe:14.59,mae:9.90,exp:9.49},
+  {lo:50,hi:59,wr:38.5,n:13,mfe:22.92,mae:21.48,exp:-4.40},
+  {lo:60,hi:69,wr:93.3,n:15,mfe:10.07,mae:0.41,exp:9.37},
+  {lo:70,hi:79,wr:90.3,n:31,mfe:12.96,mae:1.70,exp:11.54},
+  {lo:80,hi:89,wr:96.0,n:25,mfe:11.30,mae:1.71,exp:10.78},
+  {lo:90,hi:100,wr:100,n:20,mfe:19.22,mae:0.00,exp:19.22},
+];
+const MFE_H=[
+  {h:"1h",p25:3.4,p50:6.2,p75:10.5,p90:18.7},
+  {h:"2h",p25:4.6,p50:8.9,p75:17.7,p90:26.9},
+  {h:"4h",p25:6.2,p50:12.5,p75:22.3,p90:32.5},
+  {h:"8h",p25:8.2,p50:16.3,p75:29.4,p90:41.3},
+  {h:"24h",p25:15.5,p50:29.7,p75:53.9,p90:73.1},
+];
+
+function sc(s){return s>=75?'#34d399':s>=60?'#a3e635':s>=40?'#fbbf24':'#f87171';}
+function sv(s){return s>=75?'HIGH QUALITY':s>=60?'MODERATE EDGE':s>=40?'CAUTION':'AVOID';}
+function pct(v){return v==null?'n/a':(v*100).toFixed(1)+'%';}
+function pc(p){if(p==null)return'#64748b';return p*100>=65?'#34d399':p*100>=50?'#fbbf24':'#f87171';}
+function fb(s){return BUCKETS.find(b=>s>=b.lo&&s<=b.hi)||BUCKETS[BUCKETS.length-1];}
+function fd(s){return s?s.substring(0,10):'—';}
+
+function showTab(name,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+async function sbFetch(table,params){
+  if(!SUPABASE_URL||SUPABASE_URL.includes('YOUR_SUPABASE')){
+    throw new Error('Update SUPABASE_URL and SUPABASE_KEY at the top of index.html');
+  }
+  const res=await fetch(SUPABASE_URL+'/rest/v1/'+table+params,{
+    headers:{
+      'apikey':SUPABASE_KEY,
+      'Authorization':'Bearer '+SUPABASE_KEY,
+      'Content-Type':'application/json'
+    }
+  });
+  if(!res.ok)throw new Error('Supabase '+res.status+' - check your anon key');
+  return res.json();
+}
+
+let todayRow=null;
+
+async function loadToday(){
+  try{
+    const today=new Date().toISOString().substring(0,10);
+    const rows=await sbFetch('gold_oracle_briefings','?session_date=eq.'+today+'&order=event_time.desc&limit=10');
+    document.getElementById('today-load').style.display='none';
+    const row=rows.find(r=>r.event_type==='breakout')||rows.find(r=>r.event_type==='or_close')||rows[0];
+    if(!row){document.getElementById('today-empty').style.display='block';return;}
+    todayRow=row;
+    fillToday(row);
+    fillScore(row.rule_score||0);
+    fillProb(row);
+    document.getElementById('today-body').style.display='block';
+  }catch(e){
+    document.getElementById('today-load').innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+
+function fillToday(r){
+  const s=r.rule_score||0;
+  const c=sc(s);
+  document.getElementById('top-score').textContent=s;
+  document.getElementById('top-score').style.color=c;
+  document.getElementById('top-verdict').textContent=sv(s);
+  document.getElementById('top-verdict').style.color=c;
+  document.getElementById('or-high').textContent=r.or_high?r.or_high.toFixed(2):'—';
+  document.getElementById('or-low').textContent=r.or_low?r.or_low.toFixed(2):'—';
+  document.getElementById('or-range').textContent=r.or_range?r.or_range.toFixed(2):'—';
+  document.getElementById('or-rq').textContent=r.range_quartile||'—';
+  const d=r.bo_direction||r.direction_bias||'long';
+  const il=d==='long';
+  const de=document.getElementById('t-dir');
+  de.textContent=d.toUpperCase();
+  de.style.color=il?'var(--bull)':'var(--bear)';
+  document.getElementById('t-conv').textContent=r.conviction||'—';
+  document.getElementById('t-win').textContent=r.win_probability?(r.win_probability*100).toFixed(0)+'%':'—';
+  document.getElementById('t-loss').textContent=r.loss_probability?(r.loss_probability*100).toFixed(0)+'%':'—';
+  const bp=r.bo_price||r.or_high;
+  const rng=r.or_range||7;
+  document.getElementById('tp-entry').textContent=bp?bp.toFixed(2):'—';
+  document.getElementById('tp-stop').textContent=bp?(il?(bp-rng).toFixed(2):(bp+rng).toFixed(2)):'—';
+  document.getElementById('tp-risk').textContent=rng?rng.toFixed(1)+' pts':'—';
+  document.getElementById('tp-tp1').textContent=bp?(il?(bp+10).toFixed(2):(bp-10).toFixed(2)):'—';
+  document.getElementById('tp-tp2').textContent=bp?(il?(bp+20).toFixed(2):(bp-20).toFixed(2)):'—';
+  document.getElementById('tp-tp3').textContent=bp?(il?(bp+30).toFixed(2):(bp-30).toFixed(2)):'—';
+  const inv=il?r.or_low:r.or_high;
+  document.getElementById('tp-inv').textContent='Invalidated if price closes '+(il?'below':'above')+' '+(inv?inv.toFixed(2):'—');
+  document.getElementById('t-date').textContent=fd(r.session_date);
+  document.getElementById('t-dow').textContent=r.dow||'—';
+  document.getElementById('t-rng').textContent=r.or_range?r.or_range.toFixed(2)+' pts':'—';
+  document.getElementById('t-bo').textContent=r.bo_time||(r.event_type==='or_close'?'Waiting...':'—');
+  const rt=document.getElementById('t-rt');
+  rt.textContent=r.had_retest?'YES':'NO';
+  rt.style.color=r.had_retest?'var(--red)':'var(--green)';
+  document.getElementById('t-nm').textContent=r.n_matches||'—';
+  document.getElementById('t-conf').textContent=r.confidence?pct(r.confidence):'—';
+  document.getElementById('t-top').textContent=r.top_match_date?r.top_match_date+(r.top_match_sim?' ('+r.top_match_sim.toFixed(0)+'%)':''):'—';
+  document.getElementById('e-mfe50').textContent=r.mfe_p50?r.mfe_p50.toFixed(1):'—';
+  document.getElementById('e-mfe90').textContent=r.mfe_p90?r.mfe_p90.toFixed(1):'—';
+  document.getElementById('e-mae50').textContent=r.mae_p50?r.mae_p50.toFixed(1):'—';
+  const pf=(r.win_probability&&r.mfe_p50&&r.mae_p50)?((r.win_probability*r.mfe_p50)/((1-r.win_probability)*r.mae_p50+.001)).toFixed(2):'—';
+  document.getElementById('e-pf').textContent=pf;
+}
+
+function fillScore(score){
+  const c=sc(score);
+  const big=document.getElementById('score-big');
+  big.textContent=score;big.style.color=c;
+  const badge=document.getElementById('score-badge');
+  badge.textContent=sv(score);badge.style.color=c;
+  badge.style.borderColor=c+'55';badge.style.background=c+'18';
+  const track=document.getElementById('score-track');
+  track.innerHTML='';
+  BUCKETS.forEach(b=>{
+    const active=score>=b.lo&&score<=b.hi;
+    const bh=(b.wr/100)*52;
+    const bc=b.wr>=75?'#34d399':b.wr>=55?'#fbbf24':'#f87171';
+    const w=document.createElement('div');
+    w.className='sb';
+    w.innerHTML='<div style="font-size:'+(active?'8':'7')+'px;color:'+(active?'var(--text)':bc)+'">'+b.wr.toFixed(0)+'</div>'
+      +'<div style="width:100%;height:'+bh+'px;background:'+(active?'var(--gold)':bc+'66')+';border:'+(active?'1px solid var(--gold)':'none')+';border-radius:2px 2px 0 0"></div>'
+      +'<div style="font-size:6px;color:'+(active?'var(--gold)':'var(--dim)')+'">'+b.lo+'</div>';
+    track.appendChild(w);
+  });
+  const bk=fb(score);
+  document.getElementById('bs-lbl').textContent='Score Bucket '+bk.lo+'-'+bk.hi;
+  document.getElementById('bs-n').textContent=bk.n+' setups';
+  document.getElementById('bs-wr').textContent=bk.wr.toFixed(1)+'%';
+  document.getElementById('bs-mfe').textContent=bk.mfe.toFixed(2)+' pts';
+  document.getElementById('bs-mae').textContent=bk.mae.toFixed(2)+' pts';
+  const ex=document.getElementById('bs-exp');
+  ex.textContent=(bk.exp>=0?'+':'')+bk.exp.toFixed(2)+' pts';
+  ex.style.color=bk.exp>=0?'var(--green)':'var(--red)';
+}
+
+function fillProb(r){
+  const levels=[
+    {label:'+10 pts (TP1)',val:r.p_reach_10},
+    {label:'+20 pts (TP2)',val:r.p_reach_20},
+    {label:'+30 pts (TP3)',val:r.p_reach_30},
+    {label:'+40 pts',val:r.p_reach_40},
+    {label:'+50 pts',val:r.p_reach_50},
+  ];
+  const cont=document.getElementById('prob-bars');
+  cont.innerHTML='';
+  levels.forEach(lv=>{
+    const pv=lv.val!=null?(lv.val*100).toFixed(0)+'%':'n/a';
+    const c=pc(lv.val);
+    const w=lv.val!=null?lv.val*100:0;
+    const d=document.createElement('div');
+    d.className='pb-row';
+    d.innerHTML='<div class="pb-hd"><span style="color:var(--sub)">'+lv.label+'</span>'
+      +'<span style="color:'+c+';font-weight:700;font-family:monospace">'+pv+'</span></div>'
+      +'<div class="pb-bg"><div class="pb-fill" style="width:'+w+'%;background:'+c+'"></div></div>';
+    cont.appendChild(d);
+  });
+  const tb=document.getElementById('mfe-body');
+  tb.innerHTML='';
+  MFE_H.forEach(h=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+h.h+'</td><td>'+h.p25.toFixed(1)+'</td>'
+      +'<td style="color:var(--green);font-weight:600">'+h.p50.toFixed(1)+'</td>'
+      +'<td>'+h.p75.toFixed(1)+'</td><td>'+h.p90.toFixed(1)+'</td>';
+    tb.appendChild(tr);
+  });
+}
+
+async function loadHistory(){
+  try{
+    const rows=await sbFetch('gold_oracle_briefings','?order=event_time.desc&limit=50');
+    document.getElementById('hist-load').style.display='none';
+    if(!rows.length){document.getElementById('hist-empty').style.display='block';return;}
+    document.getElementById('hist-count').textContent=rows.length+' events';
+    const list=document.getElementById('hist-list');
+    list.innerHTML='';
+    rows.forEach(r=>{
+      const s=r.rule_score||0;
+      const c=sc(s);
+      const icon=r.event_type==='breakout'?'🚨':r.event_type==='outcome'?'📋':'🔮';
+      const d2=r.bo_direction||r.direction_bias;
+      const dc=d2==='long'?'var(--bull)':'var(--bear)';
+      const d=document.createElement('div');
+      d.className='hr-row';
+      d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'
+        +'<span style="font-weight:600">'+icon+' '+fd(r.session_date)+' · '+(r.dow||'')+'</span>'
+        +'<span style="font-size:10px;font-family:monospace;font-weight:700;color:'+c+'">'+s+'/100</span>'
+        +'</div>'
+        +'<div style="display:flex;gap:10px;font-size:10px;color:var(--sub);flex-wrap:wrap;align-items:center">'
+        +(d2?'<span style="color:'+dc+'">'+d2.toUpperCase()+'</span>':'')
+        +(r.or_range?'<span>'+r.or_range.toFixed(1)+' pts</span>':'')
+        +'<span style="color:var(--dim);font-size:9px;text-transform:uppercase">'+r.event_type+'</span>'
+        +(r.win_probability?'<span style="color:var(--green)">WR '+(r.win_probability*100).toFixed(0)+'%</span>':'')
+        +(r.outcome?'<span class="ob o'+r.outcome[0]+'">'+r.outcome.toUpperCase()+'</span>':'')
+        +'</div>';
+      list.appendChild(d);
+    });
+    document.getElementById('hist-body').style.display='block';
+  }catch(e){
+    document.getElementById('hist-load').innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  loadToday();
+  loadHistory();
+  setInterval(()=>{loadToday();loadHistory();},5*60*1000);
+});
+</script>
+</body>
+</html>
